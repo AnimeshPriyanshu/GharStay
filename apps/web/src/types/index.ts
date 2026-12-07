@@ -119,10 +119,13 @@ export interface EmergencyRequest {
   locality: string;
   purpose: string;
   description: string | null;
+  guests?: number;
+  requiredNights?: number;
+  phoneNumber?: string | null;
   status: string;
   createdAt: string;
   updatedAt: string;
-  guest?: { id: string; name: string; phone: string; email: string };
+  guest?: { id: string; name: string; phone?: string; email?: string };
 }
 
 export interface PaginatedResponse<T> {

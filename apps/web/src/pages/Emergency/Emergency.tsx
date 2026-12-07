@@ -14,6 +14,7 @@ import {
 import { Layout } from '../../components/layout';
 import { Button, Card, Input, Select } from '../../components/ui';
 import { EMERGENCY_REASONS } from '../../constants';
+import { emergencyApi, getApiErrorMessage } from '../../services/api';
 
 const steps = [
   {
@@ -35,9 +36,11 @@ const steps = [
 
 export const EmergencyPage = () => {
   const [submitted, setSubmitted] = useState(false);
+  const [requestId, setRequestId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [form, setForm] = useState({
-    city: '',
+    city: 'Rohtak',
     locality: '',
     reason: '',
     guests: '1',
@@ -50,6 +53,7 @@ export const EmergencyPage = () => {
   const set = (field: string, value: string) => {
     setForm((f) => ({ ...f, [field]: value }));
     if (errors[field]) setErrors((e) => ({ ...e, [field]: '' }));
+    if (submitError) setSubmitError('');
   };
 
   const validate = () => {
@@ -67,12 +71,28 @@ export const EmergencyPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError('');
     if (!validate()) return;
     setIsSubmitting(true);
-    await new Promise((r) => setTimeout(r, 1200)); // demo submission
-    setIsSubmitting(false);
-    setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try {
+      const normalizedPhone = form.phone.replace(/[\s-]/g, '');
+      const response = await emergencyApi.create({
+        city: form.city.trim(),
+        locality: form.locality.trim(),
+        purpose: form.reason,
+        ...(form.details.trim() ? { description: form.details.trim() } : {}),
+        guests: Number(form.guests),
+        requiredNights: Number(form.nights),
+        phoneNumber: normalizedPhone.startsWith('+') ? normalizedPhone : `+91${normalizedPhone}`,
+      });
+      setRequestId(response.data.data?.id ?? null);
+      setSubmitted(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      setSubmitError(getApiErrorMessage(err, 'Could not submit your urgent stay request. Please try again.'));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -108,6 +128,9 @@ export const EmergencyPage = () => {
                   {form.locality && <> near <strong className="text-neutral-900">{form.locality}</strong></>} have been notified.
                   Expect a call or WhatsApp message within <strong className="text-neutral-900">2 hours</strong> with verified options.
                 </p>
+                {requestId && (
+                  <p className="mt-2 text-xs text-neutral-400">Request ID: {requestId}</p>
+                )}
                 <div className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-3">
                   <div className="rounded-xl bg-neutral-50 p-4">
                     <Clock className="mx-auto h-5 w-5 text-primary-600" aria-hidden="true" />
@@ -132,7 +155,7 @@ export const EmergencyPage = () => {
                     <Input
                       id="em-city"
                       label="Current city"
-                      placeholder="e.g. Kota"
+                      placeholder="e.g. Rohtak"
                       value={form.city}
                       onChange={(e) => set('city', e.target.value)}
                       error={errors.city}
@@ -142,7 +165,7 @@ export const EmergencyPage = () => {
                     <Input
                       id="em-locality"
                       label="Locality / landmark"
-                      placeholder="e.g. near Talwandi"
+                      placeholder="e.g. near PGIMS Gate 1"
                       value={form.locality}
                       onChange={(e) => set('locality', e.target.value)}
                       error={errors.locality}
@@ -211,6 +234,12 @@ export const EmergencyPage = () => {
                       className="input min-h-[96px] resize-y"
                     />
                   </div>
+
+                  {submitError && (
+                    <div className="rounded-xl border border-terracotta-200 bg-terracotta-50 px-4 py-3 text-sm text-terracotta-700" role="alert">
+                      {submitError}
+                    </div>
+                  )}
 
                   <Button type="submit" variant="terracotta" size="lg" fullWidth loading={isSubmitting}>
                     Find nearby help

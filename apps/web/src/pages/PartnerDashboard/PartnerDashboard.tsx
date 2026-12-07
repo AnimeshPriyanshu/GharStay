@@ -1,66 +1,60 @@
-import { useState } from 'react';
-import { Car, Clock, HandHeart, MapPin, Phone, Users } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Car, CheckCircle2, Clock, HandHeart, MapPin, Phone } from 'lucide-react';
 import { Layout } from '../../components/layout';
-import { Button, Card, Badge, EmptyState } from '../../components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, LoadingState } from '../../components/ui';
+import { EMERGENCY_REASONS } from '../../constants';
+import { emergencyApi, getApiErrorMessage } from '../../services/api';
+import { EmergencyRequest } from '../../types';
 
-interface AssistanceRequest {
-  id: string;
-  guestName: string;
-  city: string;
-  locality: string;
-  purpose: string;
-  guests: number;
-  nights: number;
-  status: 'ACTIVE' | 'COMPLETED' | 'EXPIRED';
-  phone: string;
-}
-
-const mockRequests: AssistanceRequest[] = [
-  {
-    id: 'r1',
-    guestName: 'Rohit Verma',
-    city: 'Kota',
-    locality: 'Talwandi',
-    purpose: 'Exam',
-    guests: 1,
-    nights: 3,
-    status: 'ACTIVE',
-    phone: '+91 98765 11111',
-  },
-  {
-    id: 'r2',
-    guestName: 'Sunita Rao',
-    city: 'Jaipur',
-    locality: 'Near SMS Hospital',
-    purpose: 'Hospital visit',
-    guests: 2,
-    nights: 4,
-    status: 'ACTIVE',
-    phone: '+91 98765 22222',
-  },
-  {
-    id: 'r3',
-    guestName: 'Arjun Desai',
-    city: 'Varanasi',
-    locality: 'Assi Ghat',
-    purpose: 'Unexpected travel',
-    guests: 1,
-    nights: 1,
-    status: 'COMPLETED',
-    phone: '+91 98765 33333',
-  },
-];
-
-const statusBadge: Record<AssistanceRequest['status'], { variant: 'amber' | 'verified' | 'neutral'; label: string }> = {
-  ACTIVE: { variant: 'amber', label: 'Needs help' },
-  COMPLETED: { variant: 'verified', label: 'Completed' },
-  EXPIRED: { variant: 'neutral', label: 'Expired' },
+const statusBadge: Record<string, { variant: 'amber' | 'verified' | 'neutral'; label: string }> = {
+  OPEN: { variant: 'amber', label: 'Needs help' },
+  IN_PROGRESS: { variant: 'amber', label: 'In progress' },
+  FULFILLED: { variant: 'verified', label: 'Helped' },
+  CANCELLED: { variant: 'neutral', label: 'Cancelled' },
 };
 
 export const PartnerDashboard = () => {
   const [tab, setTab] = useState<'active' | 'completed'>('active');
-  const active = mockRequests.filter((r) => r.status === 'ACTIVE');
-  const completed = mockRequests.filter((r) => r.status === 'COMPLETED');
+  const [requests, setRequests] = useState<EmergencyRequest[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const loadRequests = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError('');
+    try {
+      const response = await emergencyApi.getAll({ limit: 50 });
+      setRequests(response.data.data ?? []);
+    } catch (err) {
+      setLoadError(getApiErrorMessage(err, 'Unable to load urgent stay requests.'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadRequests();
+  }, [loadRequests]);
+
+  const handleMarkHelped = async (id: string) => {
+    setActionError('');
+    setUpdatingId(id);
+    try {
+      await emergencyApi.update(id, { status: 'FULFILLED' });
+      await loadRequests();
+    } catch (err) {
+      setActionError(getApiErrorMessage(err, 'Could not mark request as helped.'));
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const active = requests.filter((r) => r.status === 'OPEN' || r.status === 'IN_PROGRESS');
+  const completed = requests.filter((r) => r.status === 'FULFILLED' || r.status === 'CANCELLED');
+  const citiesCovered = new Set(requests.map((r) => r.city)).size;
+  const visible = tab === 'active' ? active : completed;
 
   return (
     <Layout>
@@ -68,16 +62,16 @@ export const PartnerDashboard = () => {
         <div className="max-w-xl">
           <h1 className="h2">Partner dashboard</h1>
           <p className="lead mt-2 text-base">
-            Travellers nearby need someone who knows the city. Here's who's waiting.
+            Travellers nearby need someone who knows the city. Here is who is waiting.
           </p>
         </div>
 
         <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
             { label: 'Open requests', value: active.length, icon: HandHeart },
-            { label: 'Guests helped', value: 24, icon: Users },
-            { label: 'Cities covered', value: 3, icon: MapPin },
-            { label: 'Avg. response', value: '38 min', icon: Clock },
+            { label: 'Guests helped', value: completed.filter((r) => r.status === 'FULFILLED').length, icon: CheckCircle2 },
+            { label: 'Cities active', value: citiesCovered, icon: MapPin },
+            { label: 'Total requests', value: requests.length, icon: Clock },
           ].map((stat) => (
             <Card key={stat.label} className="p-5">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-terracotta-50 text-terracotta-600">
@@ -118,41 +112,71 @@ export const PartnerDashboard = () => {
           </nav>
         </div>
 
-        <div className="mt-6 space-y-4">
-          {(tab === 'active' ? active : completed).map((req) => (
-            <Card key={req.id} className="p-5 sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="font-semibold text-neutral-900">{req.guestName}</h3>
-                    <Badge variant={statusBadge[req.status].variant}>{statusBadge[req.status].label}</Badge>
-                  </div>
-                  <p className="mt-1 flex items-center gap-1.5 text-sm text-neutral-500">
-                    <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {req.locality}, {req.city}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-neutral-600">
-                    <span>Reason: {req.purpose}</span>
-                    <span>{req.guests} guest{req.guests > 1 ? 's' : ''}</span>
-                    <span>{req.nights} night{req.nights > 1 ? 's' : ''}</span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2.5">
-                  <a href={`tel:${req.phone.replace(/\s/g, '')}`} className="btn-secondary btn-sm">
-                    <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                    Call guest
-                  </a>
-                  {req.status === 'ACTIVE' ? (
-                    <Button size="sm">Mark helped</Button>
-                  ) : (
-                    <Button variant="ghost" size="sm">View details</Button>
-                  )}
-                </div>
-              </div>
-            </Card>
-          ))}
+        {actionError && (
+          <div className="mt-4 rounded-xl border border-terracotta-200 bg-terracotta-50 px-4 py-3 text-sm text-terracotta-700" role="alert">
+            {actionError}
+          </div>
+        )}
 
-          {(tab === 'active' ? active : completed).length === 0 && (
+        <div className="mt-6 space-y-4">
+          {isLoading ? (
+            <LoadingState label="Loading urgent stay requests…" />
+          ) : loadError ? (
+            <ErrorState title="Could not load requests" description={loadError} onRetry={loadRequests} />
+          ) : visible.length ? (
+            visible.map((req) => {
+              const badge = statusBadge[req.status] ?? { variant: 'neutral' as const, label: req.status };
+              const reasonLabel = EMERGENCY_REASONS.find((r) => r.value === req.purpose)?.label ?? req.purpose;
+              const phone = req.phoneNumber || req.guest?.phone || '';
+              const guests = req.guests ?? 1;
+              const nights = req.requiredNights ?? 1;
+
+              return (
+                <Card key={req.id} className="p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h3 className="font-semibold text-neutral-900">
+                          {req.guest?.name ?? 'Urgent stay traveller'}
+                        </h3>
+                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                      </div>
+                      <p className="mt-1 flex items-center gap-1.5 text-sm text-neutral-500">
+                        <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {req.locality}, {req.city}
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-neutral-600">
+                        <span>Reason: {reasonLabel}</span>
+                        <span>{guests} guest{guests > 1 ? 's' : ''}</span>
+                        <span>{nights} night{nights > 1 ? 's' : ''}</span>
+                        {phone && <span>Phone: {phone}</span>}
+                      </div>
+                      {req.description && (
+                        <p className="mt-2.5 text-sm text-neutral-600">{req.description}</p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2.5">
+                      {phone && (
+                        <a href={`tel:${phone.replace(/\s/g, '')}`} className="btn-secondary btn-sm">
+                          <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                          Call guest
+                        </a>
+                      )}
+                      {(req.status === 'OPEN' || req.status === 'IN_PROGRESS') && (
+                        <Button
+                          size="sm"
+                          loading={updatingId === req.id}
+                          onClick={() => handleMarkHelped(req.id)}
+                        >
+                          Mark helped
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              );
+            })
+          ) : (
             <EmptyState
               icon={<Car className="h-7 w-7" aria-hidden="true" />}
               title={tab === 'active' ? 'No open requests right now' : 'Nothing completed yet'}
