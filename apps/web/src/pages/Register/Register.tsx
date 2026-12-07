@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Home, Mail, Lock, Eye, EyeOff, User, Phone, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, User, Phone, AlertCircle } from 'lucide-react';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { Layout } from '../../components/layout';
 import { Button, Card, Input, Select } from '../../components/ui';
 import { dashboardForRole, useAuth } from '../../lib/auth-context';
@@ -72,14 +73,7 @@ export const RegisterPage = () => {
           <div className="w-full max-w-md">
             <Card className="p-6 sm:p-8">
               <div className="text-center">
-                <Link to="/" className="inline-flex items-center gap-2" aria-label="GharStay home">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-800 text-white">
-                    <Home className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="text-xl font-bold tracking-tight text-neutral-900">
-                    Ghar<span className="text-primary-600">Stay</span>
-                  </span>
-                </Link>
+                <BrandLogo size="lg" />
                 <h1 className="mt-6 text-2xl font-bold text-neutral-900">Create your account</h1>
                 <p className="mt-1.5 text-sm text-neutral-500">Book verified stays or open your home to guests</p>
               </div>

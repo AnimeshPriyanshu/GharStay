@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Home, Building2, Siren, LayoutDashboard, UserRound, LogOut } from 'lucide-react';
+import { Menu, X, Building2, Siren, LayoutDashboard, UserRound, LogOut } from 'lucide-react';
+import { BrandLogo } from '../common/BrandLogo';
 import { useAuth } from '../../lib/auth-context';
 
 type UserRole = 'GUEST' | 'HOST' | 'ADMIN' | 'LOCAL_PARTNER';
@@ -49,14 +50,7 @@ export const Navbar = () => {
     >
       <nav className="container-gs flex h-16 items-center justify-between gap-4" aria-label="Main">
         {/* Logo */}
-        <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="GharStay home">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-800 text-white">
-            <Home className="h-[18px] w-[18px]" aria-hidden="true" />
-          </span>
-          <span className="text-lg font-bold tracking-tight text-neutral-900">
-            Ghar<span className="text-primary-600">Stay</span>
-          </span>
-        </Link>
+        <BrandLogo />
 
         {/* Center links */}
         <div className="hidden items-center gap-1 lg:flex">

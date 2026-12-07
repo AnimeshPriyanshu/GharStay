@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Home, Mail, MapPin } from 'lucide-react';
+import { Mail, MapPin } from 'lucide-react';
+import { BrandLogo } from '../common/BrandLogo';
 
 const columns = [
   {
@@ -46,14 +47,7 @@ export const Footer = () => {
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:grid-cols-6 lg:gap-8">
           {/* Brand */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-2">
-            <Link to="/" className="inline-flex items-center gap-2" aria-label="GharStay home">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white">
-                <Home className="h-[18px] w-[18px]" aria-hidden="true" />
-              </span>
-              <span className="text-lg font-bold text-white">
-                Ghar<span className="text-amber-300">Stay</span>
-              </span>
-            </Link>
+            <BrandLogo variant="dark" />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-neutral-400">
               A trusted place to stay, even when you don't know the city. Verified local homes across Tier-2 and Tier-3 India.
             </p>
