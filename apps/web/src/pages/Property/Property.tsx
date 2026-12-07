@@ -27,6 +27,7 @@ import { Layout } from '../../components/layout';
 import { Button, Card, ErrorState, Input, LoadingState, Rating, Select, VerificationBadge, Badge } from '../../components/ui';
 import { bookingApi, getApiErrorMessage, propertyApi } from '../../services/api';
 import { useAuth } from '../../lib/auth-context';
+import { getTrustSummary } from '../../lib/trustScore';
 import { Amenity, Property, PropertyImage } from '../../types';
 import { STAY_PURPOSES } from '../../constants';
 
@@ -204,6 +205,14 @@ export const PropertyPage = () => {
   const purposeLabels = (property.stayPurposes ?? []).map(
     (p) => STAY_PURPOSES.find((sp) => sp.value === p)?.label ?? p
   );
+  const hasMeals = Boolean(property.mealsAvailable) || normalizedAmenities.some((a) => a.name === 'Home-Cooked Meals');
+  const trust = getTrustSummary({
+    verificationStatus: property.verificationStatus,
+    trustScore: property.trustScore,
+    averageRating: property.averageRating,
+    reviewCount: property.reviewCount,
+    amenityCount: normalizedAmenities.length,
+  });
   const subtotal = property.pricePerNight * (nights || 1);
   const total = subtotal;
 
@@ -269,6 +278,10 @@ export const PropertyPage = () => {
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="h2 min-w-0 break-words">{property.title}</h1>
               {property.verificationStatus === 'VERIFIED' && <VerificationBadge />}
+              <Badge variant="verified">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Trust Score {trust.score}/100
+              </Badge>
             </div>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
               <span className="inline-flex items-center gap-1.5">
@@ -346,6 +359,11 @@ export const PropertyPage = () => {
               <Badge variant="outline">
                 <Users className="h-3.5 w-3.5" aria-hidden="true" /> Up to {maxGuests} guest{maxGuests > 1 ? 's' : ''}
               </Badge>
+              {hasMeals && (
+                <Badge variant="amber">
+                  <Utensils className="h-3.5 w-3.5" aria-hidden="true" /> Home-cooked meals available
+                </Badge>
+              )}
               {purposeLabels.map((label) => (
                 <Badge key={label} variant="neutral">{label}</Badge>
               ))}
@@ -396,6 +414,29 @@ export const PropertyPage = () => {
               <div className="mt-4 flex h-52 items-center justify-center rounded-2xl border border-neutral-200 bg-cream-100 text-sm text-neutral-500">
                 Exact location shared after booking
               </div>
+            </section>
+
+            {/* Trust score breakdown */}
+            <section aria-labelledby="trust-score">
+              <div className="flex items-center justify-between gap-4">
+                <h2 id="trust-score" className="h3">Trust Score breakdown</h2>
+                <span className="rounded-full bg-primary-50 px-3 py-1 text-sm font-bold text-primary-700">
+                  {trust.score} / 100
+                </span>
+              </div>
+              <Card className="mt-4 divide-y divide-neutral-100 p-5">
+                {trust.items.map((item) => (
+                  <div key={item.label} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                    <div>
+                      <p className="text-sm font-semibold text-neutral-900">{item.label}</p>
+                      <p className="text-xs text-neutral-500">{item.detail}</p>
+                    </div>
+                    <Badge variant={item.passed ? 'verified' : 'amber'}>
+                      {item.passed ? 'Checked' : 'Pending'}
+                    </Badge>
+                  </div>
+                ))}
+              </Card>
             </section>
 
             {/* Host */}
@@ -523,6 +564,12 @@ export const PropertyPage = () => {
                     <span>Service fee (Pilot launch)</span>
                     <span className="font-medium text-primary-700">₹0</span>
                   </div>
+                  {hasMeals && (
+                    <div className="flex justify-between text-neutral-600">
+                      <span>Home-cooked meals</span>
+                      <span className="font-medium text-neutral-900">Available on request</span>
+                    </div>
+                  )}
                   <div className="flex justify-between border-t border-neutral-200 pt-2 font-semibold text-neutral-900">
                     <span>Total</span>
                     <span>₹{total.toLocaleString('en-IN')}</span>

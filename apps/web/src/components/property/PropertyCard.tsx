@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { MapPin, ArrowRight } from 'lucide-react';
+import { MapPin, ArrowRight, ShieldCheck, Utensils } from 'lucide-react';
 import { Rating, VerificationBadge, Badge } from '../ui';
 import { PropertySearchResult } from '../../types';
+import { getTrustSummary } from '../../lib/trustScore';
 
 const propertyTypeLabels: Record<string, string> = {
   ENTIRE_HOME: 'Entire home',
@@ -20,6 +21,14 @@ interface PropertyCardProps {
 export const PropertyCard = ({ property, priority = false, linkSearch = '' }: PropertyCardProps) => {
   const image = property.images[0];
   const isVerified = property.verificationStatus === 'VERIFIED';
+  const hasMeals = Boolean(property.mealsAvailable) || property.amenities.includes('Home-Cooked Meals');
+  const trust = getTrustSummary({
+    verificationStatus: property.verificationStatus,
+    trustScore: property.trustScore,
+    averageRating: property.averageRating,
+    reviewCount: property.reviewCount,
+    amenityCount: property.amenities.length,
+  });
 
   return (
     <Link
@@ -47,12 +56,16 @@ export const PropertyCard = ({ property, priority = false, linkSearch = '' }: Pr
             <Rating value={property.averageRating} count={property.reviewCount} />
           </span>
         )}
-    </div>
+      </div>
 
       {/* Body — flex-1 keeps cards equal height in a row */}
       <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge variant="outline" className="shrink-0">{propertyTypeLabels[property.propertyType] ?? property.propertyType}</Badge>
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-semibold text-primary-700">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Trust {trust.score}/100
+          </span>
         </div>
 
         <h3 className="line-clamp-1 text-base font-semibold text-neutral-900 transition-colors group-hover:text-primary-600">
@@ -64,7 +77,16 @@ export const PropertyCard = ({ property, priority = false, linkSearch = '' }: Pr
           <span className="truncate">{property.locality}, {property.city}</span>
         </p>
 
-        {/* Short description, clamped */}
+        {hasMeals && (
+          <div>
+            <Badge variant="amber">
+              <Utensils className="h-3 w-3" aria-hidden="true" />
+              Home-cooked meals
+            </Badge>
+          </div>
+        )}
+
+        {/* Short amenities summary, clamped */}
         <p className="line-clamp-2 text-sm leading-relaxed text-neutral-500">
           {property.amenities.slice(0, 4).join(' · ')}
         </p>
