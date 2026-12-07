@@ -166,11 +166,12 @@ npm run build
 | `npm run dev:api` | Start backend only |
 | `npm run dev:web` | Start frontend only |
 | `npm run build` | Build all workspaces for production |
-| `npm run lint` | Run ESLint on all workspaces |
+| `npm run lint` | Run ESLint on all workspaces (requires eslint devDependencies) |
 | `npm run format` | Format code with Prettier |
 | `npm run db:generate` | Generate Prisma client |
 | `npm run db:migrate` | Run database migrations |
 | `npm run db:seed` | Seed development data |
+| `npm run db:reset-demo` | Reset database schema and seed Rohtak pilot demo data |
 | `npm run db:studio` | Open Prisma Studio |
 
 ## API Endpoints
@@ -201,6 +202,23 @@ npm run build
 ### Authentication
 - `POST /api/auth/register` - Register user
 - `POST /api/auth/login` - Login user
+
+## Pilot Demo & MVP Implementation Status
+
+See [DEMO.md](./DEMO.md) for the clean-machine 5-command setup, demo credentials, and 5-minute Rohtak pilot walkthrough script.
+
+### What Is Live & Wired (Express + Prisma + PostgreSQL)
+- **Authentication & Role Routing**: Registration (with `ADMIN` self-registration blocked), JWT login, protected `/api/auth/profile`, and role-based post-login redirects (`GUEST` -> `/guest/dashboard`, `HOST` -> `/host/dashboard`, `LOCAL_PARTNER` -> `/partner/dashboard`).
+- **Search & Discovery**: Live filtering on `/` and `/explore` by city (`Rohtak`, `Sonipat`, `Panipat`, etc.), stay purpose (`HOSPITAL_VISIT`, `EXAM`, `WEDDING`, etc.), dates, guest count, price range (`₹700–₹1,000` pilot band), property type, and verification status.
+- **Verified Stay Detail & Trust Score**: Live property pages with **Trust Score (0–100)** + 3-signal breakdown, **Home-cooked meals** indicator, transparent price breakdown, and guest reviews.
+- **End-to-End Booking Flow**: Authenticated booking creation (`POST /api/bookings`), dedicated `/booking/:id` confirmation page, Host **Accept / Decline** actions (`/host/dashboard`), and Guest upcoming/past tracking + cancellation (`/guest/dashboard`).
+- **Urgent Stay Assistance**: Anonymous or logged-in urgent request submission on `/emergency` (`POST /api/emergency-requests`) and live Local Partner triage + **Mark helped** (`FULFILLED`) workflow on `/partner/dashboard`.
+
+### Intentionally Deferred / Manual in Pilot MVP
+- **Payments & Payouts**: Zero-fee Rohtak pilot settlement handled offline/manually (no Razorpay/Stripe checkout yet).
+- **Notifications**: Real-time SMS/WhatsApp dispatch to partners and hosts (alerts appear live in dashboards).
+- **Host Self-Serve Listing / Photo Upload & Review Submission UI**: Seeded via Prisma; host listing UI form, image cloud upload, interactive review modal, and Admin verification queue are deferred post-demo.
+- **Automated Tests**: Verified via live API/Vite integration checks and `npm run build`; formal unit/E2E test suites are planned next.
 
 ## Future Roadmap
 
