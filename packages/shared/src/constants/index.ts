@@ -1,4 +1,7 @@
 export const INDIAN_CITIES = [
+  'Rohtak',
+  'Sonipat',
+  'Panipat',
   'Jaipur',
   'Udaipur',
   'Jodhpur',

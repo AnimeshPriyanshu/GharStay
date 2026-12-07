@@ -109,6 +109,10 @@ model Property {
   latitude          Float?
   longitude         Float?
   pricePerNight     Int
+  maxGuests         Int               @default(2)
+  mealsAvailable    Boolean           @default(false)
+  trustScore        Int?
+  stayPurposes      StayPurpose[]     @default([])
   propertyType      PropertyType      @default(PRIVATE_ROOM)
   status            PropertyStatus    @default(PENDING_VERIFICATION)
   verificationStatus VerificationStatus @default(UNVERIFIED)
@@ -165,6 +169,7 @@ model Booking {
   checkIn       DateTime
   checkOut      DateTime
   guests        Int
+  stayPurpose   StayPurpose?
   totalAmount   Int
   status        BookingStatus @default(PENDING)
   createdAt     DateTime      @default(now())
@@ -208,15 +213,18 @@ model LocalPartner {
 }
 
 model EmergencyRequest {
-  id          String           @id @default(cuid())
-  guestId     String?
-  city        String
-  locality    String
-  purpose     EmergencyReason
-  description String?
-  status      EmergencyStatus  @default(OPEN)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id             String           @id @default(cuid())
+  guestId        String?
+  city           String
+  locality       String
+  purpose        EmergencyReason
+  description    String?
+  guests         Int              @default(1)
+  requiredNights Int              @default(1)
+  phoneNumber    String           @default("")
+  status         EmergencyStatus  @default(OPEN)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   guest       User?            @relation(fields: [guestId], references: [id], onDelete: SetNull)
 

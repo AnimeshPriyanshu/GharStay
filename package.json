@@ -19,6 +19,7 @@
     "db:generate": "npm run db:generate --workspace=apps/api",
     "db:migrate": "npm run db:migrate --workspace=apps/api",
     "db:seed": "npm run db:seed --workspace=apps/api",
+    "db:reset-demo": "CHECKPOINT_DISABLE=1 prisma db push --force-reset --accept-data-loss && tsx prisma/seed.ts",
     "db:studio": "npm run db:studio --workspace=apps/api",
     "test": "npm run test --workspaces"
   },

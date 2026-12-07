@@ -8,10 +8,10 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "lint": "eslint src --ext .ts",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio",
+    "db:generate": "prisma generate --schema=../../prisma/schema.prisma",
+    "db:migrate": "prisma migrate dev --schema=../../prisma/schema.prisma",
+    "db:seed": "tsx ../../prisma/seed.ts",
+    "db:studio": "prisma studio --schema=../../prisma/schema.prisma",
     "clean": "rm -rf dist"
   },
   "dependencies": {

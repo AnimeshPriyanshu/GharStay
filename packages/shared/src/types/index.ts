@@ -92,6 +92,10 @@ export interface Property {
   latitude: number | null;
   longitude: number | null;
   pricePerNight: number;
+  maxGuests: number;
+  mealsAvailable: boolean;
+  trustScore: number | null;
+  stayPurposes: StayPurpose[];
   propertyType: PropertyType;
   status: PropertyStatus;
   verificationStatus: VerificationStatus;
@@ -123,6 +127,7 @@ export interface Booking {
   checkIn: Date;
   checkOut: Date;
   guests: number;
+  stayPurpose?: StayPurpose | null;
   totalAmount: number;
   status: BookingStatus;
   createdAt: Date;
@@ -153,6 +158,9 @@ export interface EmergencyRequest {
   locality: string;
   purpose: EmergencyReason;
   description: string | null;
+  guests: number;
+  requiredNights: number;
+  phoneNumber: string;
   status: EmergencyStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -195,6 +203,10 @@ export interface PropertySearchResult {
   city: string;
   locality: string;
   pricePerNight: number;
+  maxGuests?: number;
+  mealsAvailable?: boolean;
+  trustScore?: number | null;
+  stayPurposes?: StayPurpose[];
   propertyType: PropertyType;
   verificationStatus: VerificationStatus;
   averageRating: number;
@@ -211,7 +223,8 @@ export interface PropertyDetail extends Property {
   reviews: (Review & { guest: Pick<User, 'id' | 'name'> })[];
   averageRating: number;
   reviewCount: number;
-  availableDates: string[];
+  availableDates?: string[];
+  bookedDates?: string[];
 }
 
 export interface CreatePropertyInput {
@@ -223,6 +236,9 @@ export interface CreatePropertyInput {
   latitude?: number;
   longitude?: number;
   pricePerNight: number;
+  maxGuests?: number;
+  mealsAvailable?: boolean;
+  stayPurposes?: StayPurpose[];
   propertyType: PropertyType;
   amenityIds: string[];
   images: string[];
@@ -233,6 +249,7 @@ export interface CreateBookingInput {
   checkIn: Date;
   checkOut: Date;
   guests: number;
+  stayPurpose?: StayPurpose;
 }
 
 export interface CreateReviewInput {
