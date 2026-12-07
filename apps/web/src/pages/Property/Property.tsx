@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Bath,
-  BedDouble,
   Car,
   CheckCircle2,
   ChevronDown,
@@ -19,14 +17,17 @@ import {
   Star,
   Tv,
   Users,
+  Utensils,
   Wifi,
   Wind,
   X,
+  Bath,
 } from 'lucide-react';
 import { Layout } from '../../components/layout';
-import { Button, Card, Input, Rating, Select, VerificationBadge, Badge } from '../../components/ui';
-import { properties } from '../../data/properties';
-import { PropertyImage } from '../../types';
+import { Button, Card, ErrorState, Input, LoadingState, Rating, Select, VerificationBadge, Badge } from '../../components/ui';
+import { propertyApi } from '../../services/api';
+import { Amenity, Property, PropertyImage } from '../../types';
+import { STAY_PURPOSES } from '../../constants';
 
 type IconComponent = React.ComponentType<React.SVGProps<SVGSVGElement>>;
 
@@ -44,6 +45,11 @@ const amenityIcons: Record<string, IconComponent> = {
   Garden: TreePalm,
   Workspace: Laptop,
   Essentials: CheckCircle2,
+  'Home-Cooked Meals': Utensils,
+  'Fire Extinguisher': ShieldCheck,
+  'First Aid Kit': ShieldCheck,
+  'Lock on Bedroom Door': ShieldCheck,
+  'Private Entrance': CheckCircle2,
 };
 
 function UtensilsCrossed(props: React.SVGProps<SVGSVGElement>) {
@@ -98,16 +104,44 @@ const GALLERY_FALLBACK: PropertyImage[] = [
 
 export const PropertyPage = () => {
   const { id } = useParams<{ id: string }>();
-  const property = properties.find((p) => p.id === id);
+  const [searchParams] = useSearchParams();
+  const [property, setProperty] = useState<Property | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [notFound, setNotFound] = useState(false);
 
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
 
   // booking form state
   const today = useMemo(() => new Date().toISOString().split('T')[0], []);
-  const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
-  const [guests, setGuests] = useState('1');
+  const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') ?? '');
+  const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') ?? '');
+  const [guests, setGuests] = useState(searchParams.get('guests') ?? '1');
+
+  const fetchProperty = useCallback(async () => {
+    if (!id) return;
+    setIsLoading(true);
+    setLoadError('');
+    setNotFound(false);
+    try {
+      const response = await propertyApi.getById(id);
+      setProperty(response.data.data ?? null);
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 404) {
+        setNotFound(true);
+      } else {
+        setLoadError('Unable to load stay details. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    fetchProperty();
+  }, [fetchProperty]);
 
   const nights = useMemo(() => {
     if (!checkIn || !checkOut) return 0;
@@ -115,7 +149,35 @@ export const PropertyPage = () => {
     return Math.max(0, Math.round(diff / 86_400_000));
   }, [checkIn, checkOut]);
 
-  if (!property) {
+  const normalizedAmenities: Amenity[] = useMemo(() => {
+    if (!property) return [];
+    return property.amenities.map((item) => {
+      const wrapped = item as unknown as { amenity?: Amenity };
+      return wrapped.amenity ?? item;
+    });
+  }, [property]);
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="container-gs py-16">
+          <LoadingState label="Loading stay details…" />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Layout>
+        <div className="container-gs py-16">
+          <ErrorState title="Could not load stay" description={loadError} onRetry={fetchProperty} />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (notFound || !property) {
     return (
       <Layout>
         <div className="container-gs py-24 text-center">
@@ -130,7 +192,12 @@ export const PropertyPage = () => {
   }
 
   const images = property.images.length > 0 ? property.images : GALLERY_FALLBACK;
-  const visibleAmenities = showAllAmenities ? property.amenities : property.amenities.slice(0, 8);
+  const visibleAmenities = showAllAmenities ? normalizedAmenities : normalizedAmenities.slice(0, 8);
+  const hostSince = new Date(property.host.createdAt).getFullYear();
+  const maxGuests = property.maxGuests || 2;
+  const purposeLabels = (property.stayPurposes ?? []).map(
+    (p) => STAY_PURPOSES.find((sp) => sp.value === p)?.label ?? p
+  );
   const extraFee = 250;
   const subtotal = property.pricePerNight * (nights || 1);
   const total = subtotal + (nights ? extraFee : 0);
@@ -164,7 +231,7 @@ export const PropertyPage = () => {
               <Rating value={property.averageRating} count={property.reviewCount} />
               <span className="inline-flex items-center gap-1.5">
                 <Users className="h-4 w-4" aria-hidden="true" />
-                Up to {property.maxGuests} guests
+                Up to {maxGuests} guests
               </span>
             </p>
           </div>
@@ -230,14 +297,11 @@ export const PropertyPage = () => {
             <div className="flex flex-wrap gap-2.5">
               <Badge variant="outline">{propertyTypeLabels[property.propertyType] ?? property.propertyType}</Badge>
               <Badge variant="outline">
-                <BedDouble className="h-3.5 w-3.5" aria-hidden="true" /> {property.bedrooms} bedroom{property.bedrooms > 1 ? 's' : ''}
+                <Users className="h-3.5 w-3.5" aria-hidden="true" /> Up to {maxGuests} guest{maxGuests > 1 ? 's' : ''}
               </Badge>
-              <Badge variant="outline">
-                <BedDouble className="h-3.5 w-3.5" aria-hidden="true" /> {property.bedsCount} bed{property.bedsCount > 1 ? 's' : ''}
-              </Badge>
-              <Badge variant="outline">
-                <Bath className="h-3.5 w-3.5" aria-hidden="true" /> {property.bathrooms} bathroom{property.bathrooms > 1 ? 's' : ''}
-              </Badge>
+              {purposeLabels.map((label) => (
+                <Badge key={label} variant="neutral">{label}</Badge>
+              ))}
             </div>
 
             {/* Description */}
@@ -260,7 +324,7 @@ export const PropertyPage = () => {
                   );
                 })}
               </div>
-              {property.amenities.length > 8 && (
+              {normalizedAmenities.length > 8 && (
                 <Button variant="ghost" size="sm" className="mt-3" onClick={() => setShowAllAmenities((v) => !v)}>
                   {showAllAmenities ? (
                     <>
@@ -268,7 +332,7 @@ export const PropertyPage = () => {
                     </>
                   ) : (
                     <>
-                      Show all {property.amenities.length} amenities <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                      Show all {normalizedAmenities.length} amenities <ChevronDown className="h-4 w-4" aria-hidden="true" />
                     </>
                   )}
                 </Button>
@@ -298,7 +362,7 @@ export const PropertyPage = () => {
                     </span>
                     <div>
                       <p className="font-semibold text-neutral-900">{property.host.name}</p>
-                      <p className="text-sm text-neutral-500">Hosting since {property.hostSince}</p>
+                      <p className="text-sm text-neutral-500">Hosting since {hostSince}</p>
                     </div>
                   </div>
                   {property.verificationStatus === 'VERIFIED' && <VerificationBadge className="shrink-0" />}
@@ -306,11 +370,11 @@ export const PropertyPage = () => {
                 <div className="mt-5 grid gap-2 border-t border-neutral-100 pt-5 text-sm text-neutral-600 sm:grid-cols-2">
                   <p className="flex items-center gap-2">
                     <MessageCircle className="h-4 w-4 text-primary-600" aria-hidden="true" />
-                    Responds {property.responseTime}
+                    Direct host contact on confirmation
                   </p>
                   <p className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-primary-600" aria-hidden="true" />
-                    Identity verified
+                    {property.verificationStatus === 'VERIFIED' ? 'Property & host verified' : 'Verification in progress'}
                   </p>
                 </div>
               </Card>
@@ -386,7 +450,7 @@ export const PropertyPage = () => {
                   label="Guests"
                   value={guests}
                   onChange={(e) => setGuests(e.target.value)}
-                  options={Array.from({ length: property.maxGuests }, (_, i) => ({
+                  options={Array.from({ length: maxGuests }, (_, i) => ({
                     value: String(i + 1),
                     label: `${i + 1} guest${i === 0 ? '' : 's'}`,
                   }))}

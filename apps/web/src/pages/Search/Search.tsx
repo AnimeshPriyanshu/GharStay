@@ -3,10 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import { Layout } from '../../components/layout';
 import { SearchForm } from '../../components/common';
 import { PropertyCard } from '../../components/property';
-import { Button, Input, Select, EmptyState } from '../../components/ui';
+import { Button, Input, Select, EmptyState, ErrorState, LoadingState } from '../../components/ui';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { PROPERTY_TYPES, PRICE_RANGE } from '../../constants';
-import { searchResults } from '../../data/properties';
+import { propertyApi } from '../../services/api';
+import { PropertySearchResult } from '../../types';
 
 type SortValue = 'newest' | 'price-asc' | 'price-desc' | 'rating-desc';
 
@@ -67,10 +68,10 @@ const FilterPanel = ({
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {[
+          [700, 1000],
           [800, 1500],
           [1500, 3000],
           [3000, 6000],
-          [6000, PRICE_RANGE.max],
         ].map(([lo, hi]) => (
           <button
             key={`${lo}-${hi}`}
@@ -156,9 +157,48 @@ export const SearchPage = () => {
   const purpose = searchParams.get('purpose') ?? '';
   const checkIn = searchParams.get('checkIn') ?? '';
   const checkOut = searchParams.get('checkOut') ?? '';
+  const guests = searchParams.get('guests') ?? '';
 
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
   const [sort, setSort] = useState<SortValue>('newest');
+  const [rawResults, setRawResults] = useState<PropertySearchResult[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const fetchProperties = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError('');
+    try {
+      const sortConfig: Record<SortValue, { sortBy: 'createdAt' | 'price' | 'rating'; sortOrder: 'asc' | 'desc' }> = {
+        newest: { sortBy: 'createdAt', sortOrder: 'desc' },
+        'price-asc': { sortBy: 'price', sortOrder: 'asc' },
+        'price-desc': { sortBy: 'price', sortOrder: 'desc' },
+        'rating-desc': { sortBy: 'rating', sortOrder: 'desc' },
+      };
+      const response = await propertyApi.getAll({
+        city: city || undefined,
+        purpose: purpose || undefined,
+        checkIn: checkIn || undefined,
+        checkOut: checkOut || undefined,
+        guests: guests ? Number(guests) : undefined,
+        minPrice: filters.minPrice,
+        maxPrice: filters.maxPrice,
+        propertyType: filters.propertyType || undefined,
+        verifiedOnly: filters.verifiedOnly || undefined,
+        ...sortConfig[sort],
+        limit: 50,
+      });
+      setRawResults(response.data.data ?? []);
+    } catch {
+      setLoadError('Unable to fetch stays from the server. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [city, purpose, checkIn, checkOut, guests, filters.minPrice, filters.maxPrice, filters.propertyType, filters.verifiedOnly, sort]);
+
+  useEffect(() => {
+    fetchProperties();
+  }, [fetchProperties]);
 
   // Close drawer on escape
   useEffect(() => {
@@ -175,7 +215,7 @@ export const SearchPage = () => {
   const handleSearch = useCallback(
     (values: { city: string; checkIn: string; checkOut: string; guests: number; purpose: string }) => {
       const params = new URLSearchParams();
-      params.set('city', values.city);
+      if (values.city) params.set('city', values.city);
       if (values.checkIn) params.set('checkIn', values.checkIn);
       if (values.checkOut) params.set('checkOut', values.checkOut);
       if (values.guests) params.set('guests', String(values.guests));
@@ -186,28 +226,18 @@ export const SearchPage = () => {
   );
 
   const results = useMemo(() => {
-    let list = searchResults.filter((p) => {
-      if (city && !`${p.city} ${p.locality}`.toLowerCase().includes(city.toLowerCase())) return false;
-      if (p.pricePerNight < filters.minPrice || p.pricePerNight > filters.maxPrice) return false;
-      if (filters.propertyType && p.propertyType !== filters.propertyType) return false;
-      if (filters.verifiedOnly && p.verificationStatus !== 'VERIFIED') return false;
-      if (filters.minRating && p.averageRating < filters.minRating) return false;
-      return true;
-    });
-    list = [...list].sort((a, b) => {
-      switch (sort) {
-        case 'price-asc':
-          return a.pricePerNight - b.pricePerNight;
-        case 'price-desc':
-          return b.pricePerNight - a.pricePerNight;
-        case 'rating-desc':
-          return b.averageRating - a.averageRating;
-        default:
-          return 0;
-      }
-    });
-    return list;
-  }, [city, filters, sort]);
+    if (!filters.minRating) return rawResults;
+    return rawResults.filter((p) => p.averageRating >= filters.minRating);
+  }, [rawResults, filters.minRating]);
+
+  const cardSearchQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    if (checkIn) params.set('checkIn', checkIn);
+    if (checkOut) params.set('checkOut', checkOut);
+    if (guests) params.set('guests', guests);
+    if (purpose) params.set('purpose', purpose);
+    return params.toString();
+  }, [checkIn, checkOut, guests, purpose]);
 
   const activeFilterCount = [
     filters.minPrice > PRICE_RANGE.min,
@@ -224,7 +254,7 @@ export const SearchPage = () => {
         <div className="container-gs py-6">
           <SearchForm
             compact
-            initialValues={{ city, checkIn, checkOut, guests: 1, purpose }}
+            initialValues={{ city, checkIn, checkOut, guests: Number(guests) || 1, purpose }}
             onSearch={handleSearch}
           />
         </div>
@@ -280,10 +310,14 @@ export const SearchPage = () => {
 
           {/* Results */}
           <div>
-            {results.length > 0 ? (
+            {isLoading ? (
+              <LoadingState label="Searching stays…" />
+            ) : loadError ? (
+              <ErrorState title="Could not load stays" description={loadError} onRetry={fetchProperties} />
+            ) : results.length > 0 ? (
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-6">
                 {results.map((property) => (
-                  <PropertyCard key={property.id} property={property} />
+                  <PropertyCard key={property.id} property={property} linkSearch={cardSearchQuery} />
                 ))}
               </div>
             ) : (
@@ -291,7 +325,18 @@ export const SearchPage = () => {
                 title="No stays match your filters"
                 description="Try widening your price range or removing a filter to see more options."
                 action={
-                  <Button variant="outline" size="sm" onClick={() => setFilters(emptyFilters)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setFilters(emptyFilters);
+                      if (purpose || checkIn || checkOut) {
+                        const params = new URLSearchParams();
+                        if (city) params.set('city', city);
+                        setSearchParams(params);
+                      }
+                    }}
+                  >
                     Clear all filters
                   </Button>
                 }

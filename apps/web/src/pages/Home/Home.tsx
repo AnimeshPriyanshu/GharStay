@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BadgeCheck,
@@ -24,9 +25,10 @@ import {
 import { Layout } from '../../components/layout';
 import { SearchForm } from '../../components/common';
 import { PropertyCard } from '../../components/property';
-import { SectionHeading, VerificationBadge } from '../../components/ui';
+import { EmptyState, ErrorState, LoadingState, SectionHeading, VerificationBadge } from '../../components/ui';
 import { STAY_PURPOSES } from '../../constants';
-import { searchResults } from '../../data/properties';
+import { propertyApi } from '../../services/api';
+import { PropertySearchResult } from '../../types';
 
 const purposes = STAY_PURPOSES.map((p) => ({
   ...p,
@@ -80,9 +82,29 @@ const networkMembers = [
   { icon: BadgeCheck, label: 'Local representatives' },
 ];
 
-const popularStays = searchResults.filter((p) => p.verificationStatus === 'VERIFIED').slice(0, 4);
-
 export const HomePage = () => {
+  const navigate = useNavigate();
+  const [popularStays, setPopularStays] = useState<PropertySearchResult[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const fetchPopularStays = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError('');
+    try {
+      const response = await propertyApi.getAll({ verifiedOnly: true, limit: 4 });
+      setPopularStays(response.data.data ?? []);
+    } catch {
+      setLoadError('Could not load verified stays right now.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPopularStays();
+  }, [fetchPopularStays]);
+
   const handleSearch = (values: { city: string; checkIn: string; checkOut: string; guests: number; purpose: string }) => {
     const params = new URLSearchParams();
     params.set('city', values.city);
@@ -90,7 +112,7 @@ export const HomePage = () => {
     if (values.checkOut) params.set('checkOut', values.checkOut);
     if (values.guests) params.set('guests', String(values.guests));
     if (values.purpose) params.set('purpose', values.purpose);
-    window.location.href = `/explore?${params.toString()}`;
+    navigate(`/explore?${params.toString()}`);
   };
 
   return (
@@ -126,12 +148,12 @@ export const HomePage = () => {
                 </Link>
               </div>
 
-              {/* trust strip */}
+              {/* pilot trust strip */}
               <dl className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-neutral-200 pt-6">
                 {[
-                  ['500+', 'Verified homes'],
-                  ['40+', 'Cities covered'],
-                  ['4.8★', 'Guest rating'],
+                  ['Rohtak', 'Pilot launch city'],
+                  ['₹700–1k', 'Typical nightly rate'],
+                  ['15–20', 'Pilot target homes'],
                 ].map(([value, label]) => (
                   <div key={label}>
                     <dt className="sr-only">{label}</dt>
@@ -166,14 +188,14 @@ export const HomePage = () => {
                 </div>
               </div>
 
-              {/* floating card: rating */}
+              {/* floating card: pilot */}
               <div className="card mt-3 flex items-center gap-3 p-4 shadow-medium sm:absolute sm:-right-4 sm:bottom-10 sm:mt-0">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
                   <Sparkles className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900">4.8 from guests</p>
-                  <p className="text-xs text-neutral-500">Across 10,000+ stays</p>
+                  <p className="text-sm font-semibold text-neutral-900">Rohtak Pilot Live</p>
+                  <p className="text-xs text-neutral-500">Near PGIMS, MDU & Bus Stand</p>
                 </div>
               </div>
             </div>
@@ -225,10 +247,20 @@ export const HomePage = () => {
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
-          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-            {popularStays.map((property, i) => (
-              <PropertyCard key={property.id} property={property} priority={i < 2} />
-            ))}
+          <div className="mt-10">
+            {isLoading ? (
+              <LoadingState label="Loading verified stays…" />
+            ) : loadError ? (
+              <ErrorState title="Unable to load stays" description={loadError} onRetry={fetchPopularStays} />
+            ) : popularStays.length > 0 ? (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+                {popularStays.map((property, i) => (
+                  <PropertyCard key={property.id} property={property} priority={i < 2} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState title="No stays listed yet" description="Seed demo stays to see Rohtak listings here." />
+            )}
           </div>
         </div>
       </section>

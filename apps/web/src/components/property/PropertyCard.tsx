@@ -14,15 +14,16 @@ const propertyTypeLabels: Record<string, string> = {
 interface PropertyCardProps {
   property: PropertySearchResult;
   priority?: boolean;
+  linkSearch?: string;
 }
 
-export const PropertyCard = ({ property, priority = false }: PropertyCardProps) => {
+export const PropertyCard = ({ property, priority = false, linkSearch = '' }: PropertyCardProps) => {
   const image = property.images[0];
   const isVerified = property.verificationStatus === 'VERIFIED';
 
   return (
     <Link
-      to={`/property/${property.id}`}
+      to={`/property/${property.id}${linkSearch ? `?${linkSearch}` : ''}`}
       className="card-hover group flex h-full flex-col overflow-hidden focus-visible:ring-2 focus-visible:ring-primary-500"
       aria-label={`${property.title} in ${property.city}`}
     >

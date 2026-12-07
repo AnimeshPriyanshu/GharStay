@@ -8,6 +8,10 @@ export interface Property {
   latitude: number | null;
   longitude: number | null;
   pricePerNight: number;
+  maxGuests?: number;
+  mealsAvailable?: boolean;
+  trustScore?: number | null;
+  stayPurposes?: string[];
   propertyType: string;
   status: string;
   verificationStatus: string;
@@ -24,7 +28,8 @@ export interface Property {
   reviews: Review[];
   averageRating: number;
   reviewCount: number;
-  availableDates: string[];
+  bookedDates?: string[];
+  availableDates?: string[];
 }
 
 export interface PropertyImage {
@@ -45,6 +50,10 @@ export interface PropertySearchResult {
   city: string;
   locality: string;
   pricePerNight: number;
+  maxGuests?: number;
+  mealsAvailable?: boolean;
+  trustScore?: number | null;
+  stayPurposes?: string[];
   propertyType: string;
   verificationStatus: string;
   averageRating: number;

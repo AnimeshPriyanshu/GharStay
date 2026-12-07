@@ -27,7 +27,7 @@ export const SearchForm = ({ initialValues = {}, onSearch, className = '', compa
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!city.trim()) return;
+    if (!compact && !city.trim()) return;
     onSearch({ city: city.trim(), checkIn, checkOut, guests: Number(guests) || 1, purpose });
   };
 
@@ -51,9 +51,8 @@ export const SearchForm = ({ initialValues = {}, onSearch, className = '', compa
               id="sf-where"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              placeholder="City or locality"
+              placeholder="City or locality (e.g. Rohtak)"
               className="pl-9"
-              required
             />
           </div>
         </div>
@@ -64,6 +63,16 @@ export const SearchForm = ({ initialValues = {}, onSearch, className = '', compa
           <Search className="h-4 w-4" aria-hidden="true" />
           Search stays
         </button>
+        <div className="col-span-2 sm:col-span-3 lg:col-span-6">
+          <Select
+            id="sf-purpose-compact"
+            label="Purpose of stay"
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value)}
+            options={[{ value: '', label: 'Any purpose' }, ...STAY_PURPOSES]}
+            aria-label="Purpose of stay"
+          />
+        </div>
       </form>
     );
   }
@@ -82,7 +91,7 @@ export const SearchForm = ({ initialValues = {}, onSearch, className = '', compa
             id="sf-city"
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            placeholder="Try “Kota”, “Udaipur”, “Sonipat”…"
+            placeholder="Try “Rohtak”, “Sonipat”, “Panipat”…"
             className="pl-9"
             required
           />
