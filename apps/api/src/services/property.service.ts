@@ -179,7 +179,8 @@ export const propertyService = {
       }
     }
 
-    const updateData: Record<string, unknown> = { ...data };
+    const { verificationStatus: _ignoredVerification, status: _ignoredStatus, ...safeData } = data;
+    const updateData: Record<string, unknown> = { ...safeData };
     if (data.amenityIds) {
       delete updateData.amenityIds;
       await prisma.propertyAmenity.deleteMany({ where: { propertyId: id } });

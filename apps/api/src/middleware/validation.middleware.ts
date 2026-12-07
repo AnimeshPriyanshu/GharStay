@@ -19,7 +19,7 @@ export const validate = (schema: AnyZodObject) => {
           if (!errors[path]) errors[path] = [];
           errors[path].push(issue.message);
         }
-        throw new ValidationError(errors);
+        return next(new ValidationError(errors));
       }
       next(error);
     }

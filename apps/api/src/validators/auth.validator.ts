@@ -7,7 +7,10 @@ export const registerSchema = z.object({
     email: z.string().email(),
     phone: z.string().regex(/^\+?[1-9]\d{1,14}$/),
     password: z.string().min(8).max(100),
-    role: z.nativeEnum(UserRole).default(UserRole.GUEST),
+    role: z
+      .nativeEnum(UserRole)
+      .default(UserRole.GUEST)
+      .refine((r) => r !== UserRole.ADMIN, { message: 'Cannot self-register as ADMIN' }),
   }),
 });
 

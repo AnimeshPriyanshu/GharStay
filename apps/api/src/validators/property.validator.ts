@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PropertyType, PropertyStatus, VerificationStatus, StayPurpose } from '@gharstay/shared';
+import { PropertyType, StayPurpose } from '@gharstay/shared';
 
 const dateInputSchema = z.string().refine(
   (v) => /^\d{4}-\d{2}-\d{2}(T[\d:.+-Z]+)?$/.test(v) && !Number.isNaN(Date.parse(v)),
@@ -34,8 +34,6 @@ export const updatePropertySchema = z.object({
     longitude: z.number().min(-180).max(180).optional(),
     pricePerNight: z.number().int().positive().max(100000).optional(),
     propertyType: z.nativeEnum(PropertyType).optional(),
-    status: z.nativeEnum(PropertyStatus).optional(),
-    verificationStatus: z.nativeEnum(VerificationStatus).optional(),
     amenityIds: z.array(z.string().cuid()).optional(),
     images: z.array(z.string().url()).max(10).optional(),
   }).partial(),
