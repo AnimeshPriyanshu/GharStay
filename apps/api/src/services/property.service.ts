@@ -118,6 +118,9 @@ export const propertyService = {
     latitude?: number;
     longitude?: number;
     pricePerNight: number;
+    maxGuests?: number;
+    mealsAvailable?: boolean;
+    stayPurposes?: StayPurpose[];
     propertyType: PropertyType;
     amenityIds?: string[];
     images: string[];
@@ -139,6 +142,9 @@ export const propertyService = {
       latitude: data.latitude,
       longitude: data.longitude,
       pricePerNight: data.pricePerNight,
+      maxGuests: data.maxGuests ?? 2,
+      mealsAvailable: data.mealsAvailable ?? false,
+      stayPurposes: data.stayPurposes ?? [],
       propertyType: data.propertyType,
       status: PropertyStatus.PENDING_VERIFICATION,
       verificationStatus: VerificationStatus.UNVERIFIED,

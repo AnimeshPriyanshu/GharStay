@@ -8,6 +8,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { Layout } from '../../components/layout';
+import { AddPropertyModal } from '../../components/host/AddPropertyModal';
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, VerificationBadge } from '../../components/ui';
 import { STAY_PURPOSES } from '../../constants';
 import { useAuth } from '../../lib/auth-context';
@@ -31,7 +32,9 @@ export const HostDashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
   const [actionId, setActionId] = useState<string | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     setIsLoading(true);
@@ -101,10 +104,10 @@ export const HostDashboard = () => {
             <h1 className="h2">Host dashboard</h1>
             <p className="lead mt-2 text-base">Welcome back, {firstName}. Here is how your listings are doing.</p>
           </div>
-          <Link to="/host" className="btn-primary">
+          <Button onClick={() => setShowAddModal(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Host info
-          </Link>
+            New listing
+          </Button>
         </div>
 
         {/* Stats */}
@@ -153,6 +156,12 @@ export const HostDashboard = () => {
         {actionError && (
           <div className="mt-4 rounded-xl border border-terracotta-200 bg-terracotta-50 px-4 py-3 text-sm text-terracotta-700" role="alert">
             {actionError}
+          </div>
+        )}
+
+        {actionSuccess && (
+          <div className="mt-4 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-800" role="status">
+            {actionSuccess}
           </div>
         )}
 
@@ -288,8 +297,8 @@ export const HostDashboard = () => {
                   <EmptyState
                     icon={<Building2 className="h-7 w-7" aria-hidden="true" />}
                     title="No listings yet"
-                    description="Contact the GharStay pilot onboarding team to list and verify your property."
-                    action={<Link to="/host" className="btn-primary btn-sm">Learn about hosting</Link>}
+                    description="Add your room or homestay to begin GharStay verification."
+                    action={<Button size="sm" onClick={() => setShowAddModal(true)}>Add property</Button>}
                   />
                 )
               )}
@@ -323,6 +332,17 @@ export const HostDashboard = () => {
           )}
         </div>
       </div>
+
+      <AddPropertyModal
+        open={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onCreated={async () => {
+          setShowAddModal(false);
+          setTab('properties');
+          setActionSuccess('Listing submitted! It now appears under My properties as Pending review until verified.');
+          await loadDashboard();
+        }}
+      />
     </Layout>
   );
 };
