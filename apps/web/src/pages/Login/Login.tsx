@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Home, Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { Layout } from '../../components/layout';
 import { Button, Input, Card } from '../../components/ui';
-import { useAuth } from '../../lib/auth-context';
+import { dashboardForRole, useAuth } from '../../lib/auth-context';
+import { getApiErrorMessage } from '../../services/api';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,13 +18,18 @@ export const LoginPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim() || !password) {
+      setError('Please enter your email and password.');
+      return;
+    }
     setError('');
     setIsLoading(true);
     try {
-      await login(email, password);
-      navigate('/guest/dashboard');
+      const loggedInUser = await login(email.trim(), password);
+      const redirect = searchParams.get('redirect');
+      navigate(redirect || dashboardForRole(loggedInUser.role), { replace: true });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Login failed. Please try again.');
+      setError(getApiErrorMessage(err, 'Login failed. Please try again.'));
     } finally {
       setIsLoading(false);
     }

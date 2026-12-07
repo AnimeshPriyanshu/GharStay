@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './lib/auth-context';
+import { AuthProvider, dashboardForRole, useAuth } from './lib/auth-context';
 import { Layout } from './components/layout';
 import {
   HomePage,
@@ -52,7 +52,7 @@ const GuestOnlyRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   if (user) {
-    return <Navigate to="/guest/dashboard" replace />;
+    return <Navigate to={dashboardForRole(user.role)} replace />;
   }
 
   return <>{children}</>;

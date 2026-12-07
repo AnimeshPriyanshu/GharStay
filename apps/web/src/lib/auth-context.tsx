@@ -1,14 +1,36 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { authApi } from '../services/api';
-import { JWTPayload } from '@gharstay/shared';
 
 type UserRole = 'GUEST' | 'HOST' | 'ADMIN' | 'LOCAL_PARTNER';
 
+export interface AuthUser {
+  id?: string;
+  userId?: string;
+  name?: string;
+  email: string;
+  phone?: string;
+  role: UserRole;
+  createdAt?: string;
+}
+
+export const dashboardForRole = (role?: string): string => {
+  switch (role) {
+    case 'HOST':
+      return '/host/dashboard';
+    case 'LOCAL_PARTNER':
+      return '/partner/dashboard';
+    case 'ADMIN':
+      return '/host/dashboard';
+    default:
+      return '/guest/dashboard';
+  }
+};
+
 interface AuthContextType {
-  user: JWTPayload | null;
+  user: AuthUser | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (data: { name: string; email: string; phone: string; password: string; role: UserRole }) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
+  register: (data: { name: string; email: string; phone: string; password: string; role: UserRole }) => Promise<AuthUser>;
   logout: () => void;
   hasRole: (roles: UserRole[]) => boolean;
 }
@@ -16,7 +38,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<JWTPayload | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -36,20 +58,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     initAuth();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<AuthUser> => {
     const response = await authApi.login({ email, password });
     const { user: userData, tokens } = response.data.data;
     localStorage.setItem('accessToken', tokens.accessToken);
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
+    return userData;
   };
 
-  const register = async (data: { name: string; email: string; phone: string; password: string; role: UserRole }) => {
+  const register = async (data: { name: string; email: string; phone: string; password: string; role: UserRole }): Promise<AuthUser> => {
     const response = await authApi.register(data);
     const { user: userData, tokens } = response.data.data;
     localStorage.setItem('accessToken', tokens.accessToken);
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
+    return userData;
   };
 
   const logout = () => {

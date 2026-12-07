@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Home, Mail, Lock, Eye, EyeOff, User, Phone, AlertCircle } from 'lucide-react';
 import { Layout } from '../../components/layout';
 import { Button, Card, Input, Select } from '../../components/ui';
-import { useAuth } from '../../lib/auth-context';
+import { dashboardForRole, useAuth } from '../../lib/auth-context';
+import { getApiErrorMessage } from '../../services/api';
 
 type UserRoleType = 'GUEST' | 'HOST' | 'ADMIN' | 'LOCAL_PARTNER';
 
@@ -49,16 +50,16 @@ export const RegisterPage = () => {
     setError('');
     setIsLoading(true);
     try {
-      await register({
-        name: form.name,
-        email: form.email,
-        phone: form.phone,
+      const registeredUser = await register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.replace(/[\s-]/g, ''),
         password: form.password,
         role: form.role as UserRoleType,
       });
-      navigate(form.role === 'HOST' ? '/host/dashboard' : '/guest/dashboard');
+      navigate(dashboardForRole(registeredUser.role), { replace: true });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Registration failed. Please try again.');
+      setError(getApiErrorMessage(err, 'Registration failed. Please try again.'));
     } finally {
       setIsLoading(false);
     }

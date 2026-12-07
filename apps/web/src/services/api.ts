@@ -23,14 +23,26 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = String(error.config?.url ?? '');
+    const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+    if (error.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('accessToken');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }
 );
+
+export const getApiErrorMessage = (err: unknown, fallback = 'Something went wrong. Please try again.'): string => {
+  const axiosErr = err as { response?: { data?: { error?: string; message?: string } }; message?: string };
+  if (axiosErr?.response?.data?.error) return axiosErr.response.data.error;
+  if (axiosErr?.response?.data?.message) return axiosErr.response.data.message;
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+};
 
 export const authApi = {
   register: (data: { name: string; email: string; phone: string; password: string; role: string }) =>
