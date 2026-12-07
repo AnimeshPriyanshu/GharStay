@@ -5,6 +5,7 @@ import {
   HomePage,
   SearchPage,
   PropertyPage,
+  BookingConfirmationPage,
   EmergencyPage,
   HostPage,
   GuestDashboard,
@@ -83,6 +84,16 @@ const AppRoutes = () => {
           <GuestOnlyRoute>
             <RegisterPage />
           </GuestOnlyRoute>
+        }
+      />
+
+      {/* Protected Routes - Booking Confirmation */}
+      <Route
+        path="/booking/:id"
+        element={
+          <ProtectedRoute>
+            <BookingConfirmationPage />
+          </ProtectedRoute>
         }
       />
 

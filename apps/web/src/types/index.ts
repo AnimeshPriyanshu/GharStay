@@ -70,6 +70,7 @@ export interface Booking {
   checkIn: string;
   checkOut: string;
   guests: number;
+  stayPurpose?: string | null;
   totalAmount: number;
   status: string;
   createdAt: string;
@@ -79,10 +80,26 @@ export interface Booking {
     title: string;
     city: string;
     locality: string;
+    pricePerNight?: number;
     images: PropertyImage[];
-    host: { id: string; name: string };
+    host: { id: string; name: string; phone?: string };
   };
-  guest: { id: string; name: string; email: string; phone: string };
+  guest: { id: string; name: string; email?: string; phone?: string };
+}
+
+export interface HostPropertySummary {
+  id: string;
+  title: string;
+  city: string;
+  locality: string;
+  pricePerNight: number;
+  verificationStatus: string;
+  status: string;
+  images: PropertyImage[];
+  _count?: {
+    bookings: number;
+    reviews: number;
+  };
 }
 
 export interface Review {

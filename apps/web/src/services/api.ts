@@ -63,8 +63,13 @@ export const propertyApi = {
 };
 
 export const bookingApi = {
-  create: (data: { propertyId: string; checkIn: string; checkOut: string; guests: number }) =>
-    api.post('/bookings', data),
+  create: (data: {
+    propertyId: string;
+    checkIn: string;
+    checkOut: string;
+    guests: number;
+    stayPurpose?: string;
+  }) => api.post('/bookings', data),
   getAll: (params?: { status?: string; page?: number; limit?: number }) =>
     api.get('/bookings', { params }),
   getById: (id: string) => api.get(`/bookings/${id}`),

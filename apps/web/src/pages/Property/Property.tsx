@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Car,
   CheckCircle2,
@@ -25,7 +25,8 @@ import {
 } from 'lucide-react';
 import { Layout } from '../../components/layout';
 import { Button, Card, ErrorState, Input, LoadingState, Rating, Select, VerificationBadge, Badge } from '../../components/ui';
-import { propertyApi } from '../../services/api';
+import { bookingApi, getApiErrorMessage, propertyApi } from '../../services/api';
+import { useAuth } from '../../lib/auth-context';
 import { Amenity, Property, PropertyImage } from '../../types';
 import { STAY_PURPOSES } from '../../constants';
 
@@ -104,6 +105,8 @@ const GALLERY_FALLBACK: PropertyImage[] = [
 
 export const PropertyPage = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const [property, setProperty] = useState<Property | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -118,6 +121,9 @@ export const PropertyPage = () => {
   const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') ?? '');
   const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') ?? '');
   const [guests, setGuests] = useState(searchParams.get('guests') ?? '1');
+  const [stayPurpose, setStayPurpose] = useState(searchParams.get('purpose') ?? '');
+  const [bookingError, setBookingError] = useState('');
+  const [isBooking, setIsBooking] = useState(false);
 
   const fetchProperty = useCallback(async () => {
     if (!id) return;
@@ -198,9 +204,50 @@ export const PropertyPage = () => {
   const purposeLabels = (property.stayPurposes ?? []).map(
     (p) => STAY_PURPOSES.find((sp) => sp.value === p)?.label ?? p
   );
-  const extraFee = 250;
   const subtotal = property.pricePerNight * (nights || 1);
-  const total = subtotal + (nights ? extraFee : 0);
+  const total = subtotal;
+
+  const handleBookingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBookingError('');
+
+    if (!checkIn || !checkOut) {
+      setBookingError('Please select check-in and check-out dates.');
+      return;
+    }
+    if (nights < 1) {
+      setBookingError('Check-out date must be after check-in date.');
+      return;
+    }
+
+    if (!user) {
+      const qs = new URLSearchParams({
+        checkIn,
+        checkOut,
+        guests,
+        ...(stayPurpose ? { purpose: stayPurpose } : {}),
+      }).toString();
+      navigate(`/login?redirect=${encodeURIComponent(`/property/${property.id}?${qs}`)}`);
+      return;
+    }
+
+    setIsBooking(true);
+    try {
+      const response = await bookingApi.create({
+        propertyId: property.id,
+        checkIn,
+        checkOut,
+        guests: Number(guests),
+        ...(stayPurpose ? { stayPurpose } : {}),
+      });
+      const created = response.data.data;
+      navigate(`/booking/${created.id}`);
+    } catch (err) {
+      setBookingError(getApiErrorMessage(err, 'Could not submit your booking request. Please try again.'));
+    } finally {
+      setIsBooking(false);
+    }
+  };
 
   return (
     <Layout>
@@ -434,16 +481,15 @@ export const PropertyPage = () => {
                 <span className="text-sm text-neutral-500">/ night</span>
               </div>
 
-              <form
-                className="mt-5 space-y-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  // booking request would be sent here
-                }}
-              >
+              <form className="mt-5 space-y-4" onSubmit={handleBookingSubmit}>
+                {bookingError && (
+                  <div className="rounded-xl border border-terracotta-200 bg-terracotta-50 px-3.5 py-2.5 text-sm text-terracotta-700" role="alert">
+                    {bookingError}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-3">
-                  <Input id="prop-in" type="date" label="Check-in" value={checkIn} min={today} onChange={(e) => setCheckIn(e.target.value)} />
-                  <Input id="prop-out" type="date" label="Check-out" value={checkOut} min={checkIn || today} onChange={(e) => setCheckOut(e.target.value)} />
+                  <Input id="prop-in" type="date" label="Check-in" value={checkIn} min={today} onChange={(e) => setCheckIn(e.target.value)} required />
+                  <Input id="prop-out" type="date" label="Check-out" value={checkOut} min={checkIn || today} onChange={(e) => setCheckOut(e.target.value)} required />
                 </div>
                 <Select
                   id="prop-guests"
@@ -455,6 +501,16 @@ export const PropertyPage = () => {
                     label: `${i + 1} guest${i === 0 ? '' : 's'}`,
                   }))}
                 />
+                <Select
+                  id="prop-purpose"
+                  label="Purpose of visit"
+                  value={stayPurpose}
+                  onChange={(e) => setStayPurpose(e.target.value)}
+                  options={[
+                    { value: '', label: 'Select purpose (optional)' },
+                    ...STAY_PURPOSES.map((p) => ({ value: p.value, label: p.label })),
+                  ]}
+                />
 
                 <div className="space-y-2 rounded-xl bg-neutral-50 p-4 text-sm">
                   <div className="flex justify-between text-neutral-600">
@@ -464,8 +520,8 @@ export const PropertyPage = () => {
                     <span className="font-medium text-neutral-900">₹{subtotal.toLocaleString('en-IN')}</span>
                   </div>
                   <div className="flex justify-between text-neutral-600">
-                    <span>Service fee</span>
-                    <span className="font-medium text-neutral-900">{nights ? `₹${extraFee}` : '—'}</span>
+                    <span>Service fee (Pilot launch)</span>
+                    <span className="font-medium text-primary-700">₹0</span>
                   </div>
                   <div className="flex justify-between border-t border-neutral-200 pt-2 font-semibold text-neutral-900">
                     <span>Total</span>
@@ -473,8 +529,8 @@ export const PropertyPage = () => {
                   </div>
                 </div>
 
-                <Button type="submit" fullWidth size="lg">
-                  Request booking
+                <Button type="submit" fullWidth size="lg" loading={isBooking}>
+                  {user ? 'Request booking' : 'Sign in to request booking'}
                 </Button>
                 <p className="text-center text-xs text-neutral-400">You won't be charged yet</p>
               </form>

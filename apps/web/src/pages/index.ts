@@ -1,6 +1,7 @@
 export { HomePage } from './Home/Home';
 export { SearchPage } from './Search/Search';
 export { PropertyPage } from './Property/Property';
+export { BookingConfirmationPage } from './Booking/BookingConfirmation';
 export { EmergencyPage } from './Emergency/Emergency';
 export { HostPage } from './Host/Host';
 export { GuestDashboard } from './GuestDashboard/GuestDashboard';
