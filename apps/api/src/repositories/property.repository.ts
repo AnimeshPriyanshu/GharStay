@@ -1,5 +1,5 @@
 import { prisma } from '../config/prisma';
-import { Property, PropertyStatus, VerificationStatus, PropertyType, BookingStatus, Prisma } from '@prisma/client';
+import { Property, PropertyStatus, VerificationStatus, PropertyType, BookingStatus, StayPurpose, Prisma } from '@prisma/client';
 
 type PropertyFilters = {
   city?: string;
@@ -7,6 +7,7 @@ type PropertyFilters = {
   checkIn?: Date;
   checkOut?: Date;
   guests?: number;
+  purpose?: StayPurpose;
   minPrice?: number;
   maxPrice?: number;
   propertyType?: PropertyType;
@@ -46,6 +47,7 @@ export const propertyRepository = {
       checkIn,
       checkOut,
       guests,
+      purpose,
       minPrice,
       maxPrice,
       propertyType,
@@ -62,6 +64,8 @@ export const propertyRepository = {
       status,
       ...(city && { city: { contains: city, mode: 'insensitive' } }),
       ...(locality && { locality: { contains: locality, mode: 'insensitive' } }),
+      ...(guests !== undefined && { maxGuests: { gte: guests } }),
+      ...(purpose && { stayPurposes: { has: purpose } }),
       ...(minPrice !== undefined && { pricePerNight: { gte: minPrice } }),
       ...(maxPrice !== undefined && { pricePerNight: { lte: maxPrice } }),
       ...(propertyType && { propertyType }),
@@ -69,7 +73,7 @@ export const propertyRepository = {
       ...(hostId && { hostId }),
     };
 
-    if (checkIn && checkOut && guests) {
+    if (checkIn && checkOut) {
       where.bookings = {
         none: {
           status: { in: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
@@ -81,9 +85,10 @@ export const propertyRepository = {
       };
     }
 
-    const orderBy: Prisma.PropertyOrderByWithRelationInput = {
-      [sortBy]: sortOrder,
-    };
+    const orderBy: Prisma.PropertyOrderByWithRelationInput =
+      sortBy === 'price'
+        ? { pricePerNight: sortOrder }
+        : { createdAt: sortOrder };
 
     const [properties, total] = await Promise.all([
       prisma.property.findMany({

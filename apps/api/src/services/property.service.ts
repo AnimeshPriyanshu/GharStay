@@ -13,14 +13,16 @@ export const propertyService = {
       checkIn,
       checkOut,
       guests,
+      purpose,
       minPrice,
       maxPrice,
       propertyType,
+      verifiedOnly,
       sortBy = 'createdAt',
       sortOrder = 'desc',
       page = 1,
       limit = 12,
-    } = filters;
+    } = filters as PropertyFilters & { verifiedOnly?: boolean };
 
     const skip = (page - 1) * limit;
 
@@ -30,11 +32,12 @@ export const propertyService = {
       checkIn: checkIn ? new Date(checkIn) : undefined,
       checkOut: checkOut ? new Date(checkOut) : undefined,
       guests,
+      purpose,
       minPrice,
       maxPrice,
       propertyType,
       status: PropertyStatus.ACTIVE,
-      verificationStatus: VerificationStatus.VERIFIED,
+      verificationStatus: verifiedOnly ? VerificationStatus.VERIFIED : undefined,
       sortBy,
       sortOrder,
       skip,
@@ -47,6 +50,10 @@ export const propertyService = {
       city: p.city,
       locality: p.locality,
       pricePerNight: p.pricePerNight,
+      maxGuests: p.maxGuests,
+      mealsAvailable: p.mealsAvailable,
+      trustScore: p.trustScore,
+      stayPurposes: p.stayPurposes as StayPurpose[],
       propertyType: p.propertyType as PropertyType,
       verificationStatus: p.verificationStatus as VerificationStatus,
       averageRating: p.reviews.length > 0
@@ -57,6 +64,10 @@ export const propertyService = {
       amenities: p.amenities.map((a: typeof p.amenities[0]) => a.amenity.name),
       hostName: p.host.name,
     }));
+
+    if (sortBy === 'rating') {
+      data.sort((a, b) => sortOrder === 'asc' ? a.averageRating - b.averageRating : b.averageRating - a.averageRating);
+    }
 
     return {
       data,
@@ -94,7 +105,7 @@ export const propertyService = {
       ...property,
       averageRating,
       reviewCount: property.reviews.length,
-      availableDates: bookedDates,
+      bookedDates,
     };
   },
 

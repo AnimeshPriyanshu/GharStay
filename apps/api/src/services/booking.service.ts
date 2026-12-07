@@ -1,7 +1,7 @@
 import { bookingRepository } from '../repositories';
 import { propertyRepository } from '../repositories';
 import { AppError } from '../utils/app-error';
-import { BookingStatus } from '@gharstay/shared';
+import { BookingStatus, StayPurpose } from '@gharstay/shared';
 
 export const bookingService = {
   async createBooking(guestId: string, data: {
@@ -9,6 +9,7 @@ export const bookingService = {
     checkIn: Date;
     checkOut: Date;
     guests: number;
+    stayPurpose?: StayPurpose;
   }) {
     const property = await propertyRepository.findById(data.propertyId);
     if (!property) {
@@ -17,8 +18,8 @@ export const bookingService = {
     if (property.status !== 'ACTIVE' || property.verificationStatus !== 'VERIFIED') {
       throw new AppError('Property is not available for booking', 400);
     }
-    if (data.guests > 10) {
-      throw new AppError('Maximum 10 guests allowed', 400);
+    if (data.guests > property.maxGuests || data.guests > 10) {
+      throw new AppError(`Maximum ${property.maxGuests} guests allowed for this stay`, 400);
     }
 
     const conflict = await bookingRepository.findConflicting(
@@ -41,6 +42,7 @@ export const bookingService = {
       checkIn: data.checkIn,
       checkOut: data.checkOut,
       guests: data.guests,
+      stayPurpose: data.stayPurpose,
       totalAmount,
       status: BookingStatus.PENDING,
     });

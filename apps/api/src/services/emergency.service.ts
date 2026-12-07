@@ -31,9 +31,10 @@ export const emergencyService = {
       }
     }
 
+    const { guestId, ...rest } = data;
     return emergencyRepository.create({
-      ...data,
-      guest: data.guestId ? { connect: { id: data.guestId } } : undefined,
+      ...rest,
+      guest: guestId ? { connect: { id: guestId } } : undefined,
       status: EmergencyStatus.OPEN,
     });
   },

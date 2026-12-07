@@ -26,13 +26,18 @@ export const localPartnerRepository = {
     if (params.area) where.area = { contains: params.area, mode: 'insensitive' };
     if (params.status) where.status = params.status;
 
-    return prisma.localPartner.findMany({
-      where,
-      include: { user: { select: { id: true, name: true, phone: true, email: true } } },
-      orderBy: { createdAt: 'desc' },
-      skip: params.skip,
-      take: params.take,
-    });
+    const [partners, total] = await Promise.all([
+      prisma.localPartner.findMany({
+        where,
+        include: { user: { select: { id: true, name: true, phone: true, email: true } } },
+        orderBy: { createdAt: 'desc' },
+        skip: params.skip,
+        take: params.take,
+      }),
+      prisma.localPartner.count({ where }),
+    ]);
+
+    return { partners, total };
   },
 
   async create(data: Prisma.LocalPartnerCreateInput): Promise<LocalPartner> {

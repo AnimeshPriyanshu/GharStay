@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { PropertyType, PropertyStatus, VerificationStatus, StayPurpose } from '@gharstay/shared';
 
+const dateInputSchema = z.string().refine(
+  (v) => /^\d{4}-\d{2}-\d{2}(T[\d:.+-Z]+)?$/.test(v) && !Number.isNaN(Date.parse(v)),
+  { message: 'Invalid date format (expected YYYY-MM-DD or ISO datetime)' }
+);
+
 export const createPropertySchema = z.object({
   body: z.object({
     title: z.string().min(5).max(200),
@@ -40,13 +45,14 @@ export const propertyFiltersSchema = z.object({
   query: z.object({
     city: z.string().optional(),
     locality: z.string().optional(),
-    checkIn: z.string().datetime().optional(),
-    checkOut: z.string().datetime().optional(),
+    checkIn: dateInputSchema.optional(),
+    checkOut: dateInputSchema.optional(),
     guests: z.coerce.number().int().positive().max(10).optional(),
     purpose: z.nativeEnum(StayPurpose).optional(),
     minPrice: z.coerce.number().int().min(0).optional(),
     maxPrice: z.coerce.number().int().min(0).optional(),
     propertyType: z.nativeEnum(PropertyType).optional(),
+    verifiedOnly: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional(),
     sortBy: z.enum(['price', 'rating', 'createdAt']).optional(),
     sortOrder: z.enum(['asc', 'desc']).optional(),
     page: z.coerce.number().int().positive().default(1),

@@ -9,7 +9,7 @@ export const createEmergencyRequestSchema = z.object({
     description: z.string().max(2000).optional(),
     guests: z.number().int().positive().max(10),
     requiredNights: z.number().int().positive().max(30),
-    phoneNumber: z.string().regex(/^\+?[1-9]\d{1,14}$/),
+    phoneNumber: z.string().transform((v) => v.replace(/[\s-]/g, '')).pipe(z.string().regex(/^\+?[1-9]\d{1,14}$/)),
   }),
 });
 

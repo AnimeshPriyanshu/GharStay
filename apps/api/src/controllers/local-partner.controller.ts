@@ -39,7 +39,7 @@ export const localPartnerController = {
       page,
       limit,
     });
-    sendPaginated(res, result, 0, page, limit);
+    sendPaginated(res, result.partners, result.total, page, limit);
   }),
 
   getNearby: asyncHandler(async (req: Request, res: Response) => {
